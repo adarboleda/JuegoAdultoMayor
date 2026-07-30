@@ -25,7 +25,7 @@ const getRandomScenarios = (): Scenario[] => {
   for (const phase of phases) {
     const phaseScenarios = grouped[phase];
     const shuffled = [...phaseScenarios].sort(() => 0.5 - Math.random());
-    selected.push(...shuffled.slice(0, 3));
+    selected.push(...shuffled.slice(0, 1));
   }
   
   return selected;
