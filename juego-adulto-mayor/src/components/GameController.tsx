@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { scenarios } from "@/data/scenarios";
+import { scenarios, Scenario } from "@/data/scenarios";
 import WelcomeScreen from "./WelcomeScreen";
 import ScenarioCard from "./ScenarioCard";
 import FeedbackModal from "./FeedbackModal";
@@ -9,15 +9,39 @@ import FinalScreen from "./FinalScreen";
 
 type GamePhase = "welcome" | "playing" | "feedback" | "finished";
 
+const getRandomScenarios = (): Scenario[] => {
+  const grouped = scenarios.reduce((acc, scenario) => {
+    if (!acc[scenario.phase]) {
+      acc[scenario.phase] = [];
+    }
+    acc[scenario.phase].push(scenario);
+    return acc;
+  }, {} as Record<string, Scenario[]>);
+
+  const selected: Scenario[] = [];
+  
+  const phases = Object.keys(grouped).sort((a, b) => grouped[a][0].phaseNumber - grouped[b][0].phaseNumber);
+
+  for (const phase of phases) {
+    const phaseScenarios = grouped[phase];
+    const shuffled = [...phaseScenarios].sort(() => 0.5 - Math.random());
+    selected.push(...shuffled.slice(0, 3));
+  }
+  
+  return selected;
+};
+
 export default function GameController() {
   const [gamePhase, setGamePhase] = useState<GamePhase>("welcome");
   const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<"A" | "B" | null>(null);
   const [score, setScore] = useState(0);
+  const [activeScenarios, setActiveScenarios] = useState<Scenario[]>([]);
 
-  const currentScenario = scenarios[currentScenarioIndex];
+  const currentScenario = activeScenarios[currentScenarioIndex] || scenarios[0];
 
   const handleStart = () => {
+    setActiveScenarios(getRandomScenarios());
     setGamePhase("playing");
   };
 
@@ -31,7 +55,7 @@ export default function GameController() {
 
   const handleNext = () => {
     const nextIndex = currentScenarioIndex + 1;
-    if (nextIndex >= scenarios.length) {
+    if (nextIndex >= activeScenarios.length) {
       setGamePhase("finished");
     } else {
       setCurrentScenarioIndex(nextIndex);
@@ -45,6 +69,7 @@ export default function GameController() {
     setCurrentScenarioIndex(0);
     setSelectedOption(null);
     setScore(0);
+    setActiveScenarios([]);
   };
 
   return (
@@ -56,7 +81,7 @@ export default function GameController() {
           <ScenarioCard
             scenario={currentScenario}
             scenarioIndex={currentScenarioIndex}
-            totalScenarios={scenarios.length}
+            totalScenarios={activeScenarios.length}
             onOptionSelect={handleOptionSelect}
             selectedOption={selectedOption}
             isAnswered={gamePhase === "feedback"}
@@ -66,7 +91,7 @@ export default function GameController() {
             <FeedbackModal
               isCorrect={selectedOption === currentScenario.correctOption}
               feedback={currentScenario.feedback}
-              isLastScenario={currentScenarioIndex === scenarios.length - 1}
+              isLastScenario={currentScenarioIndex === activeScenarios.length - 1}
               onNext={handleNext}
             />
           )}
@@ -76,7 +101,7 @@ export default function GameController() {
       {gamePhase === "finished" && (
         <FinalScreen
           score={score}
-          total={scenarios.length}
+          total={activeScenarios.length}
           onRestart={handleRestart}
         />
       )}
